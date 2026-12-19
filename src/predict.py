@@ -1,35 +1,39 @@
+"""Load the trained churn artifacts and score a single customer.
+
+The Streamlit app inlines the same encoding logic so it can bind directly
+to its widgets. This module exists so the model stays usable from the
+command line and from other scripts.
+"""
+
 import joblib
-
-model = joblib.load("models/churn_model.pkl")
-scaler = joblib.load("models/scaler.pkl")
-
-print("Model and Scaler loaded successfully")
-
-print(model)
-
-print("Number of Features:", model.n_features_in_)
-
-feature_names = joblib.load("models/feature_names.pkl")
-
-print("Number of Saved Features:", len(feature_names))
-
-print(feature_names[:5])
-
-print(feature_names)
-
-sample_customer = [12, 90, 1080, 4000] + [0] * 27
-
-print("Total Features:", len(sample_customer))
-
 import pandas as pd
 
-sample_df = pd.DataFrame(
-    [sample_customer],
-    columns=feature_names
-)
+ARTIFACT_PATHS = {
+    "model": "models/churn_model.pkl",
+    "scaler": "models/scaler.pkl",
+    "feature_names": "models/feature_names.pkl",
+}
 
-sample_scaled = scaler.transform(sample_df)
 
-prediction = model.predict(sample_scaled)
+def load_artifacts():
+    return {name: joblib.load(path) for name, path in ARTIFACT_PATHS.items()}
 
-print("Prediction:", prediction[0])
+
+def predict_customer(customer_row, artifacts=None):
+    """Return (label, churn_probability) for one raw feature row."""
+    if artifacts is None:
+        artifacts = load_artifacts()
+
+    row_df = pd.DataFrame([customer_row], columns=artifacts["feature_names"])
+    scaled = artifacts["scaler"].transform(row_df)
+
+    prediction = artifacts["model"].predict(scaled)[0]
+    probability = float(artifacts["model"].predict_proba(scaled)[0][1])
+    return ("Churn" if prediction == 1 else "Stay"), probability
+
+
+if __name__ == "__main__":
+    # A mid-range sample: 12 months tenure, no add-ons, month-to-month.
+    sample_customer = [12, 90.0, 1080.0, 4000] + [0.0] * 27
+    label, probability = predict_customer(sample_customer)
+    print(f"Sample customer: {label} with {probability:.1%} churn probability")

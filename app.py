@@ -1,911 +1,455 @@
-import streamlit as st
-import pandas as pd
-import numpy as np
-import joblib
 import os
 from datetime import datetime
+
+import joblib
+import pandas as pd
 import plotly.express as px
-import plotly.graph_objects as go
-
-# ==========================================================
-# PAGE CONFIG
-# ==========================================================
-
-st.set_page_config(
-    page_title="Customer Churn Prediction Dashboard",
-    page_icon="📊",
-    layout="wide"
-)
-
-# ==========================================================
-# CUSTOM CSS
-# ==========================================================
-
-st.markdown("""
-<style>
-
-.stApp{
-    background: linear-gradient(
-        135deg,
-        #0D0D0D,
-        #1A1A1A
-    );
-    color:white;
-}
-
-.main-title{
-    text-align:center;
-    font-size:3.3rem;
-    font-weight:800;
-    color:#FF4D8D;
-}
-
-.subtitle{
-    text-align:center;
-    color:#FFB6C1;
-    font-size:1.2rem;
-    margin-bottom:20px;
-}
-
-.hero-card{
-    background:#1A1A1A;
-    border:1px solid #FF4D8D;
-    border-radius:20px;
-    padding:25px;
-    margin-bottom:20px;
-}
-
-.metric-card{
-    background:#1A1A1A;
-    border:1px solid #FF4D8D;
-    border-radius:15px;
-    padding:15px;
-}
-
-div[data-testid="metric-container"]{
-    background:#1A1A1A;
-    border:1px solid #FF4D8D;
-    border-radius:15px;
-    padding:15px;
-}
-
-.stButton > button{
-    width:100%;
-    height:60px;
-    border:none;
-    border-radius:15px;
-    background:linear-gradient(
-        90deg,
-        #FF4D8D,
-        #FF79A8
-    );
-    color:white;
-    font-size:20px;
-    font-weight:bold;
-}
-
-.stButton > button:hover{
-    transform:scale(1.02);
-}
-
-.sidebar-title{
-    color:#FF4D8D;
-    font-size:24px;
-    font-weight:bold;
-}
-
-.block-container{
-    padding-top:1rem;
-}
-
-</style>
-""", unsafe_allow_html=True)
-
-# ==========================================================
-# LOAD MODEL FILES
-# ==========================================================
-
-try:
-
-    model = joblib.load(
-        "models/churn_model.pkl"
-    )
-
-    scaler = joblib.load(
-        "models/scaler.pkl"
-    )
-
-    feature_names = joblib.load(
-        "models/feature_names.pkl"
-    )
-
-except Exception as e:
-
-    st.error(
-        f"Error loading model files: {e}"
-    )
-
-    st.stop()
-
-# ==========================================================
-# SIDEBAR
-# ==========================================================
-
-with st.sidebar:
-
-    st.markdown(
-        '<p class="sidebar-title">📋 Dashboard Menu</p>',
-        unsafe_allow_html=True
-    )
-
-    st.markdown("---")
-
-    st.write("🤖 Model: Logistic Regression")
-    st.write("📈 Accuracy: 80.67%")
-    st.write("🎯 ROC-AUC: 84.29%")
-    st.write("👥 Customers: 7043")
-    st.write("📉 Churn Rate: 26.5%")
-
-    st.markdown("---")
-
-    st.info(
-        """
-        💡 Goal
-
-        Predict customers
-        likely to churn
-        and improve
-        retention strategies.
-        """
-    )
-
-# ==========================================================
-# HERO SECTION
-# ==========================================================
-
-st.markdown(
-    """
-    <p class='main-title'>
-    📊 Customer Churn Prediction System
-    </p>
-    """,
-    unsafe_allow_html=True
-)
-
-st.markdown(
-    """
-    <p class='subtitle'>
-    AI Powered Customer Retention Analytics Dashboard
-    </p>
-    """,
-    unsafe_allow_html=True
-)
-
-st.markdown(
-    """
-    <div class='hero-card'>
-
-    <h3>🚀 Predict Customer Churn Before It Happens</h3>
-
-    <br>
-
-    This dashboard uses Machine Learning to identify
-    customers likely to leave.
-
-    <br><br>
-
-    ✔ Logistic Regression Model
-
-    <br>
-
-    ✔ Telco Customer Churn Dataset
-
-    <br>
-
-    ✔ Retention Focused Insights
-
-    <br>
-
-    ✔ Real Time Churn Prediction
-
-    </div>
-    """,
-    unsafe_allow_html=True
-)
-
-# ==========================================================
-# KPI CARDS
-# ==========================================================
-
-k1, k2, k3, k4 = st.columns(4)
-
-with k1:
-    st.metric(
-        "Accuracy",
-        "80.67%"
-    )
-
-with k2:
-    st.metric(
-        "ROC-AUC",
-        "84.29%"
-    )
-
-with k3:
-    st.metric(
-        "Customers",
-        "7043"
-    )
-
-with k4:
-    st.metric(
-        "Churn Rate",
-        "26.5%"
-    )
-
-st.markdown("---")
-
-# ==========================================================
-# CUSTOMER INFORMATION
-# ==========================================================
-
-st.subheader("👤 Customer Information")
-
-c1, c2 = st.columns(2)
-
-with c1:
-
-    tenure = st.slider(
-        "Tenure Months",
-        min_value=0,
-        max_value=72,
-        value=12
-    )
-
-    gender = st.selectbox(
-        "Gender",
-        ["Female", "Male"]
-    )
-
-    senior_citizen = st.selectbox(
-        "Senior Citizen",
-        ["No", "Yes"]
-    )
-
-with c2:
-
-    partner = st.selectbox(
-        "Partner",
-        ["No", "Yes"]
-    )
-
-    dependents = st.selectbox(
-        "Dependents",
-        ["No", "Yes"]
-    )
-
-    contract = st.selectbox(
-        "Contract Type",
-        [
-            "Month-to-month",
-            "One year",
-            "Two year"
-        ]
-    )
-
-st.markdown("---")
-
-# ==========================================================
-# BILLING INFORMATION
-# ==========================================================
-
-st.subheader("💳 Billing Information")
-
-b1, b2 = st.columns(2)
-
-with b1:
-
-    monthly_charges = st.number_input(
-        "Monthly Charges",
-        min_value=0.0,
-        max_value=200.0,
-        value=70.0
-    )
-
-    total_charges = st.number_input(
-        "Total Charges",
-        min_value=0.0,
-        value=1000.0
-    )
-
-with b2:
-
-    cltv = st.number_input(
-        "Customer Lifetime Value (CLTV)",
-        min_value=0,
-        value=4000
-    )
-
-    payment_method = st.selectbox(
-        "Payment Method",
-        [
-            "Bank transfer (automatic)",
-            "Credit card (automatic)",
-            "Electronic check",
-            "Mailed check"
-        ]
-    )
-
-st.markdown("---")
-
-# ==========================================================
-# SERVICE INFORMATION
-# ==========================================================
-
-st.subheader("📡 Service Information")
-
-s1, s2 = st.columns(2)
-
-with s1:
-
-    internet_service = st.selectbox(
-        "Internet Service",
-        [
-            "DSL",
-            "Fiber optic",
-            "No"
-        ]
-    )
-
-    phone_service = st.selectbox(
-        "Phone Service",
-        [
-            "No",
-            "Yes"
-        ]
-    )
-
-    multiple_lines = st.selectbox(
-        "Multiple Lines",
-        [
-            "No",
-            "Yes",
-            "No phone service"
-        ]
-    )
-
-    online_security = st.selectbox(
-        "Online Security",
-        [
-            "No",
-            "Yes",
-            "No internet service"
-        ]
-    )
-
-    online_backup = st.selectbox(
-        "Online Backup",
-        [
-            "No",
-            "Yes",
-            "No internet service"
-        ]
-    )
-
-with s2:
-
-    device_protection = st.selectbox(
-        "Device Protection",
-        [
-            "No",
-            "Yes",
-            "No internet service"
-        ]
-    )
-
-    tech_support = st.selectbox(
-        "Tech Support",
-        [
-            "No",
-            "Yes",
-            "No internet service"
-        ]
-    )
-
-    streaming_tv = st.selectbox(
-        "Streaming TV",
-        [
-            "No",
-            "Yes",
-            "No internet service"
-        ]
-    )
-
-    streaming_movies = st.selectbox(
-        "Streaming Movies",
-        [
-            "No",
-            "Yes",
-            "No internet service"
-        ]
-    )
-
-    paperless_billing = st.selectbox(
-        "Paperless Billing",
-        [
-            "No",
-            "Yes"
-        ]
-    )
-
-st.markdown("---")
-
-# ==========================================================
-# PREDICT BUTTON
-# ==========================================================
-
-predict_btn = st.button(
-    "🚀 Predict Churn",
-    use_container_width=True
-)
-
-# ==========================================================
-# FEATURE VECTOR
-# ==========================================================
-
-sample_customer = [0] * 31
-
-# Numerical Features
-
-sample_customer[0] = tenure
-sample_customer[1] = monthly_charges
-sample_customer[2] = total_charges
-sample_customer[3] = cltv
-
-# Gender
-
-if gender == "Male":
-    sample_customer[4] = 1
-
-# Senior Citizen
-
-if senior_citizen == "Yes":
-    sample_customer[5] = 1
-
-# Partner
-
-if partner == "Yes":
-    sample_customer[6] = 1
-
-# Dependents
-
-if dependents == "Yes":
-    sample_customer[7] = 1
-
-# Phone Service
-
-if phone_service == "Yes":
-    sample_customer[8] = 1
-
-# Multiple Lines
-
-if multiple_lines == "No phone service":
-    sample_customer[9] = 1
-
-elif multiple_lines == "Yes":
-    sample_customer[10] = 1
-
-# Internet Service
-
-if internet_service == "Fiber optic":
-    sample_customer[11] = 1
-
-elif internet_service == "No":
-    sample_customer[12] = 1
-
-# Online Security
-
-if online_security == "No internet service":
-    sample_customer[13] = 1
-
-elif online_security == "Yes":
-    sample_customer[14] = 1
-
-# Online Backup
-
-if online_backup == "No internet service":
-    sample_customer[15] = 1
-
-elif online_backup == "Yes":
-    sample_customer[16] = 1
-
-# Device Protection
-
-if device_protection == "No internet service":
-    sample_customer[17] = 1
-
-elif device_protection == "Yes":
-    sample_customer[18] = 1
-
-# Tech Support
-
-if tech_support == "No internet service":
-    sample_customer[19] = 1
-
-elif tech_support == "Yes":
-    sample_customer[20] = 1
-
-# Streaming TV
-
-if streaming_tv == "No internet service":
-    sample_customer[21] = 1
-
-elif streaming_tv == "Yes":
-    sample_customer[22] = 1
-
-# Streaming Movies
-
-if streaming_movies == "No internet service":
-    sample_customer[23] = 1
-
-elif streaming_movies == "Yes":
-    sample_customer[24] = 1
-
-# Contract
-
-if contract == "One year":
-    sample_customer[25] = 1
-
-elif contract == "Two year":
-    sample_customer[26] = 1
-
-# Paperless Billing
-
-if paperless_billing == "Yes":
-    sample_customer[27] = 1
-
-# Payment Method
-
-if payment_method == "Credit card (automatic)":
-    sample_customer[28] = 1
-
-elif payment_method == "Electronic check":
-    sample_customer[29] = 1
-
-elif payment_method == "Mailed check":
-    sample_customer[30] = 1
-
-# ==========================================================
-# PREDICTION ENGINE
-# ==========================================================
-
-if predict_btn:
-
-    customer_df = pd.DataFrame(
-        [sample_customer],
-        columns=feature_names
-    )
-
-    customer_scaled = scaler.transform(
-        customer_df
-    )
-
-    prediction = model.predict(
-        customer_scaled
-    )
-
-    probability = model.predict_proba(
-        customer_scaled
-    )[0][1]
-
-    # ======================================================
-    # RISK LEVEL
-    # ======================================================
-
-    if probability < 0.30:
-        risk = "🟢 Low Risk"
-
-    elif probability < 0.70:
-        risk = "🟡 Medium Risk"
-
-    else:
-        risk = "🔴 High Risk"
-
-    # ======================================================
-    # SAVE PREDICTION HISTORY
-    # ======================================================
-
-    history_file = "predictions.csv"
-
-    record = {
-        "Timestamp":
-        datetime.now().strftime(
-            "%Y-%m-%d %H:%M:%S"
-        ),
-
-        "Tenure":
-        tenure,
-
-        "Contract":
-        contract,
-
-        "Prediction":
-        "Churn"
-        if prediction[0] == 1
-        else "Stay",
-
-        "Probability (%)":
-        round(
-            probability * 100,
-            2
-        )
+import streamlit as st
+
+ACCENT = "#FF4D8D"
+HISTORY_FILE = "predictions.csv"
+HISTORY_COLUMNS = [
+    "Timestamp",
+    "Tenure",
+    "Monthly Charges",
+    "Contract",
+    "Prediction",
+    "Probability (%)",
+]
+
+st.set_page_config(page_title="Customer Churn Prediction", page_icon="📊", layout="wide")
+
+MODEL_FILES = [
+    "models/churn_model.pkl",
+    "models/scaler.pkl",
+    "models/feature_names.pkl",
+]
+
+
+@st.cache_resource
+def load_artifacts():
+    """Load the trained model, scaler, and feature order once per session."""
+    return {
+        "model": joblib.load("models/churn_model.pkl"),
+        "scaler": joblib.load("models/scaler.pkl"),
+        "feature_names": joblib.load("models/feature_names.pkl"),
     }
 
-    record_df = pd.DataFrame(
-        [record]
-    )
 
-    if os.path.exists(
-        history_file
-    ):
+# Nothing in the app works without the trained artifacts, so fail loudly.
+missing_files = [path for path in MODEL_FILES if not os.path.exists(path)]
+if missing_files:
+    st.error("Missing model file(s): " + ", ".join(missing_files))
+    st.error("Train the model first, then rerun the app.")
+    st.stop()
 
-        record_df.to_csv(
-            history_file,
-            mode="a",
-            header=False,
-            index=False
-        )
+artifacts = load_artifacts()
+model = artifacts["model"]
+scaler = artifacts["scaler"]
+feature_names = artifacts["feature_names"]
 
-    else:
+if len(feature_names) != model.n_features_in_:
+    st.error("The feature list does not line up with the trained model. Retrain and ship matching files.")
+    st.stop()
 
-        record_df.to_csv(
-            history_file,
-            index=False
-        )
+# ---------------------------------------------------------------------------
+# Styling: dark theme with a single pink accent for brand consistency.
+# ---------------------------------------------------------------------------
+st.markdown(
+    """
+    <style>
+    .stApp {
+        background: linear-gradient(135deg, #0D0D0D, #1A1A1A);
+        color: #F0F0F0;
+    }
 
+    .block-container {
+        padding-top: 1.5rem;
+        padding-bottom: 3rem;
+    }
+
+    .hero-title {
+        text-align: center;
+        font-size: 2.5rem;
+        font-weight: 800;
+        color: #FFFFFF;
+        letter-spacing: -0.5px;
+        margin-bottom: 0.25rem;
+    }
+
+    .hero-title .accent {
+        color: #FF4D8D;
+    }
+
+    .hero-subtitle {
+        text-align: center;
+        color: #B8B8C0;
+        font-size: 1.05rem;
+        margin-bottom: 1.75rem;
+    }
+
+    .card {
+        background: #1A1A1A;
+        border: 1px solid #2C2C2C;
+        border-radius: 16px;
+        padding: 1.25rem 1.5rem;
+        margin-bottom: 1.25rem;
+    }
+
+    .card h3 {
+        color: #FFFFFF;
+        font-size: 1.15rem;
+        margin: 0 0 0.5rem 0;
+    }
+
+    .card p {
+        color: #C6C6CE;
+        line-height: 1.6;
+        margin: 0;
+    }
+
+    div[data-testid="stMetric"] {
+        background: #1A1A1A;
+        border: 1px solid #2C2C2C;
+        border-radius: 16px;
+        padding: 1rem 1.25rem;
+    }
+
+    div[data-testid="stMetric"] label {
+        color: #A0A0AA;
+    }
+
+    div[data-testid="stMetric"] [data-testid="stMetricValue"] {
+        color: #FFFFFF;
+    }
+
+    .stButton > button {
+        width: 100%;
+        height: 54px;
+        border: none;
+        border-radius: 12px;
+        background: linear-gradient(90deg, #FF4D8D, #FF79A8);
+        color: #FFFFFF;
+        font-size: 1.05rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .stButton > button:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 6px 18px rgba(255, 77, 141, 0.35);
+    }
+
+    .stButton > button:disabled {
+        background: #2C2C2C;
+        color: #80808A;
+        box-shadow: none;
+    }
+
+    div[data-testid="stDataFrame"] {
+        border: 1px solid #2C2C2C;
+        border-radius: 12px;
+        overflow: hidden;
+    }
+
+    .footer {
+        text-align: center;
+        color: #80808A;
+        font-size: 0.85rem;
+        margin-top: 2.5rem;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+# ---------------------------------------------------------------------------
+# Sidebar: what the app is running under.
+# ---------------------------------------------------------------------------
+with st.sidebar:
+    st.markdown("**Dashboard menu**")
     st.markdown("---")
-
-    # ======================================================
-    # RISK DISTRIBUTION
-    # ======================================================
-
-    st.subheader(
-        "📊 Churn Risk Distribution"
-    )
-
-    churn_percent = (
-        probability * 100
-    )
-
-    stay_percent = (
-        100 - churn_percent
-    )
-
-    c1, c2 = st.columns(2)
-
-    with c1:
-        st.metric(
-            "Stay Probability",
-            f"{stay_percent:.2f}%"
-        )
-
-    with c2:
-        st.metric(
-            "Churn Probability",
-            f"{churn_percent:.2f}%"
-        )
-
-    st.progress(
-        float(probability)
-    )
-
-    # ======================================================
-    # PREDICTION RESULT
-    # ======================================================
-
+    st.write("Model: Logistic Regression")
+    st.write("Accuracy: 80.67%")
+    st.write("ROC-AUC: 84.29%")
+    st.write("Customers in dataset: 7043")
+    st.write("Churn rate: 26.5%")
     st.markdown("---")
-
-    st.subheader(
-        "📈 Prediction Result"
+    st.caption(
+        "The goal is to spot at-risk customers early so retention "
+        "efforts can be targeted where they matter."
     )
 
-    if prediction[0] == 0:
+# ---------------------------------------------------------------------------
+# Hero + headline metrics
+# ---------------------------------------------------------------------------
+st.markdown(
+    '<div class="hero-title">Customer Churn <span class="accent">Prediction</span></div>',
+    unsafe_allow_html=True,
+)
+st.markdown(
+    '<div class="hero-subtitle">A dashboard for exploring which telecom customers are likely to leave.</div>',
+    unsafe_allow_html=True,
+)
 
-        st.success(
-            "🟢 Customer Likely To Stay"
-        )
-
-        recommendation = """
-        • Continue engagement
-
-        • Offer loyalty rewards
-
-        • Monitor customer activity
-
-        • Maintain service quality
-        """
-
-    else:
-
-        st.error(
-            "🔴 Customer Likely To Churn"
-        )
-
-        recommendation = """
-        • Contact customer immediately
-
-        • Offer retention discount
-
-        • Provide dedicated support
-
-        • Upgrade service package
-        """
-
-    st.info(
-        f"Risk Level: {risk}"
-    )
-
-    st.markdown(
-        f"""
-        ### 💡 Recommendation
-
-        {recommendation}
-        """
-    )
-
-# ==========================================================
-# FEATURE IMPORTANCE
-# ==========================================================
+metric_cols = st.columns(4)
+metric_cols[0].metric("Accuracy", "80.67%")
+metric_cols[1].metric("ROC-AUC", "84.29%")
+metric_cols[2].metric("Customers", "7043")
+metric_cols[3].metric("Churn rate", "26.5%")
 
 st.markdown("---")
 
-st.subheader(
-    "📈 Feature Importance Analysis"
-)
+# ---------------------------------------------------------------------------
+# Input form: the feature encoding below must match models/feature_names.pkl.
+# ---------------------------------------------------------------------------
+st.markdown("### Customer profile")
+st.caption("Fill in the details for the customer you want to score.")
 
-importance_df = pd.DataFrame({
+left, right = st.columns(2)
 
-    "Feature":[
-        "Dependents_Yes",
-        "Contract_Two year",
-        "Contract_One year",
-        "Online Security_Yes",
-        "Tech Support_Yes",
-        "Internet Service_Fiber optic",
-        "Electronic Check"
-    ],
+with left:
+    tenure = st.slider("Tenure (months)", 0, 72, 12)
+    gender = st.selectbox("Gender", ["Female", "Male"])
+    senior_citizen = st.selectbox("Senior citizen", ["No", "Yes"])
+    partner = st.selectbox("Partner", ["No", "Yes"])
+    dependents = st.selectbox("Dependents", ["No", "Yes"])
+    contract = st.selectbox("Contract type", ["Month-to-month", "One year", "Two year"])
 
-    "Importance":[
-        1.69,
-        1.17,
-        0.74,
-        0.43,
-        0.42,
-        0.57,
-        0.36
-    ]
-})
+with right:
+    monthly_charges = st.number_input("Monthly charges", 0.0, 200.0, 70.0)
+    total_charges = st.number_input("Total charges", 0.0, value=1000.0)
+    cltv = st.number_input("Customer lifetime value", 0, value=4000)
+    payment_method = st.selectbox(
+        "Payment method",
+        ["Bank transfer (automatic)", "Credit card (automatic)", "Electronic check", "Mailed check"],
+    )
+    internet_service = st.selectbox("Internet service", ["DSL", "Fiber optic", "No"])
+    phone_service = st.selectbox("Phone service", ["No", "Yes"])
+
+service_left, service_right = st.columns(2)
+
+with service_left:
+    multiple_lines = st.selectbox("Multiple lines", ["No", "Yes", "No phone service"])
+    online_security = st.selectbox("Online security", ["No", "Yes", "No internet service"])
+    online_backup = st.selectbox("Online backup", ["No", "Yes", "No internet service"])
+    device_protection = st.selectbox("Device protection", ["No", "Yes", "No internet service"])
+
+with service_right:
+    tech_support = st.selectbox("Tech support", ["No", "Yes", "No internet service"])
+    streaming_tv = st.selectbox("Streaming TV", ["No", "Yes", "No internet service"])
+    streaming_movies = st.selectbox("Streaming movies", ["No", "Yes", "No internet service"])
+    paperless_billing = st.selectbox("Paperless billing", ["No", "Yes"])
+
+
+def build_feature_row():
+    """Encode the widget values into the 31 positions the model expects."""
+    row = [0.0] * 31
+    row[0] = tenure
+    row[1] = monthly_charges
+    row[2] = total_charges
+    row[3] = cltv
+
+    if gender == "Male":
+        row[4] = 1.0
+    if senior_citizen == "Yes":
+        row[5] = 1.0
+    if partner == "Yes":
+        row[6] = 1.0
+    if dependents == "Yes":
+        row[7] = 1.0
+    if phone_service == "Yes":
+        row[8] = 1.0
+
+    if multiple_lines == "No phone service":
+        row[9] = 1.0
+    elif multiple_lines == "Yes":
+        row[10] = 1.0
+
+    if internet_service == "Fiber optic":
+        row[11] = 1.0
+    elif internet_service == "No":
+        row[12] = 1.0
+
+    if online_security == "No internet service":
+        row[13] = 1.0
+    elif online_security == "Yes":
+        row[14] = 1.0
+
+    if online_backup == "No internet service":
+        row[15] = 1.0
+    elif online_backup == "Yes":
+        row[16] = 1.0
+
+    if device_protection == "No internet service":
+        row[17] = 1.0
+    elif device_protection == "Yes":
+        row[18] = 1.0
+
+    if tech_support == "No internet service":
+        row[19] = 1.0
+    elif tech_support == "Yes":
+        row[20] = 1.0
+
+    if streaming_tv == "No internet service":
+        row[21] = 1.0
+    elif streaming_tv == "Yes":
+        row[22] = 1.0
+
+    if streaming_movies == "No internet service":
+        row[23] = 1.0
+    elif streaming_movies == "Yes":
+        row[24] = 1.0
+
+    if contract == "One year":
+        row[25] = 1.0
+    elif contract == "Two year":
+        row[26] = 1.0
+
+    if paperless_billing == "Yes":
+        row[27] = 1.0
+
+    if payment_method == "Credit card (automatic)":
+        row[28] = 1.0
+    elif payment_method == "Electronic check":
+        row[29] = 1.0
+    elif payment_method == "Mailed check":
+        row[30] = 1.0
+
+    return row
+
+
+def risk_label(churn_probability):
+    if churn_probability < 0.30:
+        return "Low"
+    if churn_probability < 0.70:
+        return "Medium"
+    return "High"
+
+
+def append_prediction(record):
+    row = pd.DataFrame([record])[HISTORY_COLUMNS]
+    row.to_csv(HISTORY_FILE, mode="a", header=not os.path.exists(HISTORY_FILE), index=False)
+
+
+predict_clicked = st.button("Predict churn", type="primary")
+
+if predict_clicked:
+    customer_row = build_feature_row()
+    customer_df = pd.DataFrame([customer_row], columns=feature_names)
+
+    customer_scaled = scaler.transform(customer_df)
+    prediction = model.predict(customer_scaled)[0]
+    churn_probability = float(model.predict_proba(customer_scaled)[0][1])
+
+    append_prediction(
+        {
+            "Timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "Tenure": tenure,
+            "Monthly Charges": monthly_charges,
+            "Contract": contract,
+            "Prediction": "Churn" if prediction == 1 else "Stay",
+            "Probability (%)": round(churn_probability * 100, 2),
+        }
+    )
+
+    st.markdown("---")
+    st.markdown("### Prediction result")
+
+    result_left, result_right = st.columns(2)
+    result_left.metric("Churn probability", f"{churn_probability * 100:.1f}%")
+    result_right.metric("Risk level", risk_label(churn_probability))
+
+    st.progress(churn_probability)
+
+    if prediction == 1:
+        st.error("This customer is likely to churn.")
+        recommendation = (
+            "Contact the customer soon. Offer a retention discount, a "
+            "dedicated support contact, or a service upgrade."
+        )
+    else:
+        st.success("This customer is likely to stay.")
+        recommendation = (
+            "Keep the account healthy: continue engagement, reward loyalty, "
+            "and watch for changes in usage or billing."
+        )
+
+    st.markdown(f'<div class="card"><h3>Recommendation</h3><p>{recommendation}</p></div>', unsafe_allow_html=True)
+
+st.markdown("---")
+
+# ---------------------------------------------------------------------------
+# Feature importance, always visible so the model stays explainable.
+# ---------------------------------------------------------------------------
+st.markdown("### What most influences churn")
+st.caption("Coefficients from the logistic regression model, sorted by size.")
+
+importance_df = pd.DataFrame(
+    {
+        "Feature": [
+            "Dependents_Yes",
+            "Contract_Two year",
+            "Contract_One year",
+            "Online Security_Yes",
+            "Tech Support_Yes",
+            "Internet Service_Fiber optic",
+            "Electronic Check",
+        ],
+        "Importance": [1.69, 1.17, 0.74, 0.43, 0.42, 0.57, 0.36],
+    }
+).sort_values("Importance")
 
 fig = px.bar(
     importance_df,
     x="Importance",
     y="Feature",
     orientation="h",
-    title="Top Features Affecting Churn"
+    color_discrete_sequence=[ACCENT],
 )
-
 fig.update_layout(
-    paper_bgcolor="#1A1A1A",
-    plot_bgcolor="#1A1A1A",
-    font_color="white"
+    paper_bgcolor="rgba(0,0,0,0)",
+    plot_bgcolor="rgba(0,0,0,0)",
+    font_color="#E8E8E8",
+    title={"text": "Feature importance", "x": 0.5, "xanchor": "center"},
+    margin=dict(l=40, r=20, t=50, b=30),
+    height=400,
+    showlegend=False,
 )
+fig.update_xaxes(gridcolor="#2A2A2A", zeroline=False)
+fig.update_yaxes(gridcolor="#2A2A2A")
 
-st.plotly_chart(
-    fig,
-    use_container_width=True
-)
-
-# ==========================================================
-# INSIGHTS
-# ==========================================================
-
-st.info("""
-📌 Key Insights
-
-• Customers with Dependents are less likely to churn.
-
-• Long-term contracts significantly reduce churn.
-
-• Online Security and Tech Support improve retention.
-
-• Fiber Optic users show higher churn tendency.
-
-• Electronic Check customers have elevated churn risk.
-""")
-
-# ==========================================================
-# PREDICTION HISTORY
-# ==========================================================
-
-st.markdown("---")
-
-st.subheader(
-    "📜 Prediction History"
-)
-
-history_file = "predictions.csv"
-
-if os.path.exists(
-    history_file
-):
-
-    history_df = pd.read_csv(
-        history_file
-    )
-
-    st.dataframe(
-        history_df.tail(20),
-        use_container_width=True
-    )
-
-    st.download_button(
-        "📥 Download Prediction History",
-        history_df.to_csv(
-            index=False
-        ),
-        file_name=
-        "prediction_history.csv",
-        mime="text/csv"
-    )
-
-else:
-
-    st.info(
-        "No prediction history available."
-    )
-
-# ==========================================================
-# PDF REPORT PLACEHOLDER
-# ==========================================================
-
-st.markdown("---")
-
-st.subheader(
-    "📄 Report Export"
-)
+st.plotly_chart(fig, width="stretch")
 
 st.info(
-    """
-    PDF Export Module
-    will be added in Version 2.0
-    """
+    "Longer contracts and having dependents are the strongest churn "
+    "reducers. Fiber optic internet and electronic check payment point "
+    "the other way."
 )
-
-# ==========================================================
-# FOOTER
-# ==========================================================
 
 st.markdown("---")
 
+# ---------------------------------------------------------------------------
+# Prediction history
+# ---------------------------------------------------------------------------
+st.markdown("### Prediction history")
+st.caption("The last 20 predictions made in this app.")
+
+if os.path.exists(HISTORY_FILE):
+    history_df = pd.read_csv(HISTORY_FILE)
+    st.dataframe(history_df.tail(20), width="stretch", hide_index=True)
+    st.download_button(
+        "Download history as CSV",
+        history_df.to_csv(index=False),
+        file_name="prediction_history.csv",
+        mime="text/csv",
+    )
+else:
+    st.info("No predictions yet. Score a customer above to build history.")
+
 st.markdown(
-    """
-    <div style='
-    text-align:center;
-    color:#FFB6C1;
-    font-size:14px;'>
-
-    Customer Churn Prediction System
-
-    <br>
-
-    AI Powered Customer Retention Analytics Dashboard
-
-    <br><br>
-
-    Built using:
-    Streamlit • Scikit-Learn • Plotly
-
-    </div>
-    """,
-    unsafe_allow_html=True
+    '<div class="footer">Built with Streamlit, scikit-learn, and Plotly. '
+    "Predictions are estimates, not guarantees.</div>",
+    unsafe_allow_html=True,
 )
