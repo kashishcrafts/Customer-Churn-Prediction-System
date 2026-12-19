@@ -1,7 +1,8 @@
-streamlit
+# streamlit 1.49 introduced the width="stretch" API used in app.py.
+streamlit>=1.49
 pandas
 numpy
-scikit-learn
+# Pinned to the version used to train models/churn_model.pkl.
+scikit-learn==1.7.2
 joblib
 plotly
-reportlab
