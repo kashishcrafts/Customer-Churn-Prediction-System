@@ -32,6 +32,27 @@ def predict_customer(customer_row, artifacts=None):
     return ("Churn" if prediction == 1 else "Stay"), probability
 
 
+def feature_importance(artifacts=None, top_n=8):
+    """Categorical feature coefficients from the model, sorted by absolute size.
+
+    Numeric features are left out because their coefficients are harder to
+    interpret on their own (for example tenure versus total charges).
+    """
+    if artifacts is None:
+        artifacts = load_artifacts()
+
+    coefs = pd.Series(artifacts["model"].coef_[0], index=artifacts["feature_names"])
+    categorical = coefs[coefs.index.str.contains("_")]
+
+    out = categorical.abs().nlargest(top_n).reset_index()
+    out.columns = ["Feature", "Magnitude"]
+    out["Role"] = [
+        "Increases churn" if value > 0 else "Lowers churn"
+        for value in categorical.loc[out["Feature"]]
+    ]
+    return out
+
+
 if __name__ == "__main__":
     # A mid-range sample: 12 months tenure, no add-ons, month-to-month.
     sample_customer = [12, 90.0, 1080.0, 4000] + [0.0] * 27

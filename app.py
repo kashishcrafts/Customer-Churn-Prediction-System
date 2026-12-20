@@ -6,6 +6,8 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
+from src.predict import feature_importance
+
 ACCENT = "#FF4D8D"
 HISTORY_FILE = "predictions.csv"
 HISTORY_COLUMNS = [
@@ -29,11 +31,15 @@ MODEL_FILES = [
 @st.cache_resource
 def load_artifacts():
     """Load the trained model, scaler, and feature order once per session."""
-    return {
-        "model": joblib.load("models/churn_model.pkl"),
-        "scaler": joblib.load("models/scaler.pkl"),
-        "feature_names": joblib.load("models/feature_names.pkl"),
-    }
+    try:
+        return {
+            "model": joblib.load("models/churn_model.pkl"),
+            "scaler": joblib.load("models/scaler.pkl"),
+            "feature_names": joblib.load("models/feature_names.pkl"),
+        }
+    except Exception as exc:
+        st.error("Could not load model files: " + str(exc))
+        st.stop()
 
 
 # Nothing in the app works without the trained artifacts, so fail loudly.
@@ -53,7 +59,7 @@ if len(feature_names) != model.n_features_in_:
     st.stop()
 
 # ---------------------------------------------------------------------------
-# Styling: dark theme with a single pink accent for brand consistency.
+# Styling: dark theme, pink/green accents that show churn direction.
 # ---------------------------------------------------------------------------
 st.markdown(
     """
@@ -330,7 +336,12 @@ def risk_label(churn_probability):
 
 def append_prediction(record):
     row = pd.DataFrame([record])[HISTORY_COLUMNS]
-    row.to_csv(HISTORY_FILE, mode="a", header=not os.path.exists(HISTORY_FILE), index=False)
+    write_header = not (os.path.exists(HISTORY_FILE) and os.path.getsize(HISTORY_FILE) > 0)
+    try:
+        row.to_csv(HISTORY_FILE, mode="a", header=write_header, index=False)
+    except OSError as exc:
+        # History is a convenience; a failed write should not hide the score.
+        st.warning("Could not save to history: " + str(exc))
 
 
 predict_clicked = st.button("Predict churn", type="primary")
@@ -384,38 +395,31 @@ st.markdown("---")
 # Feature importance, always visible so the model stays explainable.
 # ---------------------------------------------------------------------------
 st.markdown("### What most influences churn")
-st.caption("Coefficients from the logistic regression model, sorted by size.")
+st.caption("Coefficients from the shipped model for categorical features, sorted by size.")
 
-importance_df = pd.DataFrame(
-    {
-        "Feature": [
-            "Dependents_Yes",
-            "Contract_Two year",
-            "Contract_One year",
-            "Online Security_Yes",
-            "Tech Support_Yes",
-            "Internet Service_Fiber optic",
-            "Electronic Check",
-        ],
-        "Importance": [1.69, 1.17, 0.74, 0.43, 0.42, 0.57, 0.36],
-    }
-).sort_values("Importance")
+importance_df = feature_importance(artifacts)
+importance_df["Feature"] = importance_df["Feature"].str.replace("_", " ")
+importance_df = importance_df.sort_values("Magnitude")
 
 fig = px.bar(
     importance_df,
-    x="Importance",
+    x="Magnitude",
     y="Feature",
+    color="Role",
     orientation="h",
-    color_discrete_sequence=[ACCENT],
+    color_discrete_map={
+        "Increases churn": ACCENT,
+        "Lowers churn": "#36C97E",
+    },
 )
 fig.update_layout(
     paper_bgcolor="rgba(0,0,0,0)",
     plot_bgcolor="rgba(0,0,0,0)",
     font_color="#E8E8E8",
     title={"text": "Feature importance", "x": 0.5, "xanchor": "center"},
-    margin=dict(l=40, r=20, t=50, b=30),
+    margin=dict(l=40, r=20, t=50, b=70),
     height=400,
-    showlegend=False,
+    legend=dict(orientation="h", yanchor="top", y=-0.3, xanchor="right", x=1),
 )
 fig.update_xaxes(gridcolor="#2A2A2A", zeroline=False)
 fig.update_yaxes(gridcolor="#2A2A2A")
@@ -436,8 +440,17 @@ st.markdown("---")
 st.markdown("### Prediction history")
 st.caption("The last 20 predictions made in this app.")
 
+history_df = None
 if os.path.exists(HISTORY_FILE):
-    history_df = pd.read_csv(HISTORY_FILE)
+    try:
+        history_df = pd.read_csv(HISTORY_FILE)
+    except Exception:
+        # Empty or malformed history falls back to the empty state.
+        history_df = None
+
+if history_df is None or history_df.empty:
+    st.info("No predictions yet. Score a customer above to build history.")
+else:
     st.dataframe(history_df.tail(20), width="stretch", hide_index=True)
     st.download_button(
         "Download history as CSV",
@@ -445,8 +458,6 @@ if os.path.exists(HISTORY_FILE):
         file_name="prediction_history.csv",
         mime="text/csv",
     )
-else:
-    st.info("No predictions yet. Score a customer above to build history.")
 
 st.markdown(
     '<div class="footer">Built with Streamlit, scikit-learn, and Plotly. '
