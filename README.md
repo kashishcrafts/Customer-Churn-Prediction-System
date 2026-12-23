@@ -1,6 +1,6 @@
 # Customer Churn Prediction System
 
-Live demo (Streamlit Community Cloud): `https://<your-app>.streamlit.app` — replace with the deployed URL.
+Live demo (Streamlit Community Cloud): https://customer-churn-prediction-system-app.streamlit.app/
 
 A Streamlit app that predicts whether a telecom customer is likely to leave, using the Telco Customer Churn dataset (IBM sample). It combines a small, explainable machine learning model with a dashboard for exploring what drives churn.
 
