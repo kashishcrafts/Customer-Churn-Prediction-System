@@ -6,9 +6,9 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
+from glass_theme import COOL, EMBER, apply_theme, style_chart
 from src.predict import feature_importance
 
-ACCENT = "#FF4D8D"
 HISTORY_FILE = "predictions.csv"
 HISTORY_COLUMNS = [
     "Timestamp",
@@ -19,7 +19,7 @@ HISTORY_COLUMNS = [
     "Probability (%)",
 ]
 
-st.set_page_config(page_title="Customer Churn Prediction", page_icon="📊", layout="wide")
+st.set_page_config(page_title="Customer Churn Prediction", layout="wide")
 
 MODEL_FILES = [
     "models/churn_model.pkl",
@@ -59,116 +59,9 @@ if len(feature_names) != model.n_features_in_:
     st.stop()
 
 # ---------------------------------------------------------------------------
-# Styling: dark theme, pink/green accents that show churn direction.
+# Styling: the glass theme shared with my other apps.
 # ---------------------------------------------------------------------------
-st.markdown(
-    """
-    <style>
-    .stApp {
-        background: linear-gradient(135deg, #0D0D0D, #1A1A1A);
-        color: #F0F0F0;
-    }
-
-    .block-container {
-        padding-top: 1.5rem;
-        padding-bottom: 3rem;
-    }
-
-    .hero-title {
-        text-align: center;
-        font-size: 2.5rem;
-        font-weight: 800;
-        color: #FFFFFF;
-        letter-spacing: -0.5px;
-        margin-bottom: 0.25rem;
-    }
-
-    .hero-title .accent {
-        color: #FF4D8D;
-    }
-
-    .hero-subtitle {
-        text-align: center;
-        color: #B8B8C0;
-        font-size: 1.05rem;
-        margin-bottom: 1.75rem;
-    }
-
-    .card {
-        background: #1A1A1A;
-        border: 1px solid #2C2C2C;
-        border-radius: 16px;
-        padding: 1.25rem 1.5rem;
-        margin-bottom: 1.25rem;
-    }
-
-    .card h3 {
-        color: #FFFFFF;
-        font-size: 1.15rem;
-        margin: 0 0 0.5rem 0;
-    }
-
-    .card p {
-        color: #C6C6CE;
-        line-height: 1.6;
-        margin: 0;
-    }
-
-    div[data-testid="stMetric"] {
-        background: #1A1A1A;
-        border: 1px solid #2C2C2C;
-        border-radius: 16px;
-        padding: 1rem 1.25rem;
-    }
-
-    div[data-testid="stMetric"] label {
-        color: #A0A0AA;
-    }
-
-    div[data-testid="stMetric"] [data-testid="stMetricValue"] {
-        color: #FFFFFF;
-    }
-
-    .stButton > button {
-        width: 100%;
-        height: 54px;
-        border: none;
-        border-radius: 12px;
-        background: linear-gradient(90deg, #FF4D8D, #FF79A8);
-        color: #FFFFFF;
-        font-size: 1.05rem;
-        font-weight: 600;
-        cursor: pointer;
-        transition: transform 0.15s ease, box-shadow 0.15s ease;
-    }
-
-    .stButton > button:hover {
-        transform: translateY(-1px);
-        box-shadow: 0 6px 18px rgba(255, 77, 141, 0.35);
-    }
-
-    .stButton > button:disabled {
-        background: #2C2C2C;
-        color: #80808A;
-        box-shadow: none;
-    }
-
-    div[data-testid="stDataFrame"] {
-        border: 1px solid #2C2C2C;
-        border-radius: 12px;
-        overflow: hidden;
-    }
-
-    .footer {
-        text-align: center;
-        color: #80808A;
-        font-size: 0.85rem;
-        margin-top: 2.5rem;
-    }
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
+apply_theme()
 
 # ---------------------------------------------------------------------------
 # Sidebar: what the app is running under.
@@ -190,12 +83,9 @@ with st.sidebar:
 # ---------------------------------------------------------------------------
 # Hero + headline metrics
 # ---------------------------------------------------------------------------
+st.title("Who is about to leave?")
 st.markdown(
-    '<div class="hero-title">Customer Churn <span class="accent">Prediction</span></div>',
-    unsafe_allow_html=True,
-)
-st.markdown(
-    '<div class="hero-subtitle">A dashboard for exploring which telecom customers are likely to leave.</div>',
+    '<p class="lede">Describe a telecom customer and see how likely they are to cancel, and why.</p>',
     unsafe_allow_html=True,
 )
 
@@ -408,23 +298,17 @@ fig = px.bar(
     color="Role",
     orientation="h",
     color_discrete_map={
-        "Increases churn": ACCENT,
-        "Lowers churn": "#36C97E",
+        "Increases churn": EMBER,
+        "Lowers churn": COOL,
     },
 )
 fig.update_layout(
-    paper_bgcolor="rgba(0,0,0,0)",
-    plot_bgcolor="rgba(0,0,0,0)",
-    font_color="#E8E8E8",
-    title={"text": "Feature importance", "x": 0.5, "xanchor": "center"},
-    margin=dict(l=40, r=20, t=50, b=70),
+    margin=dict(l=40, r=20, t=30, b=70),
     height=400,
-    legend=dict(orientation="h", yanchor="top", y=-0.3, xanchor="right", x=1),
+    legend=dict(orientation="h", yanchor="top", y=-0.2, xanchor="right", x=1, title=None),
 )
-fig.update_xaxes(gridcolor="#2A2A2A", zeroline=False)
-fig.update_yaxes(gridcolor="#2A2A2A")
 
-st.plotly_chart(fig, width="stretch")
+st.plotly_chart(style_chart(fig), width="stretch")
 
 st.info(
     "Longer contracts and having dependents are the strongest churn "
